@@ -1,0 +1,628 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, interactive-widget=overlays-content">
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+  <meta http-equiv="Pragma" content="no-cache">
+  <meta http-equiv="Expires" content="0">
+  <title>Pump Calculator</title>
+  <link rel="icon" href="pump-icon.png?n=1" type="image/png" sizes="any">
+  <link rel="apple-touch-icon" href="pump-icon.png?n=1" sizes="180x180">
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: #2d2d2d;
+    }
+    body {
+      width: 340px;
+      height: 650px;
+      margin: 0 auto;
+      padding: 0;
+      color: #ffffff;
+      font-size: 15px;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    .swipe-container {
+      display: flex;
+      width: 680px;
+      height: 650px;
+      overflow-x: auto;
+      overflow-y: hidden;
+      scroll-snap-type: x mandatory;
+      -webkit-overflow-scrolling: touch;
+    }
+    .swipe-container::-webkit-scrollbar { display: none; }
+    .swipe-container { -ms-overflow-style: none; scrollbar-width: none; }
+    .swipe-hint {
+      font-size: 10px;
+      color: #666;
+      text-align: center;
+      margin-top: 4px;
+    }
+    .formula-display {
+      background-color: #2d2d2d;
+      border-radius: 6px;
+      padding: 3px 12px 0 12px;
+      font-size: 16px;
+      line-height: 2;
+      color: #e0e0e0;
+      margin-bottom: 0;
+    }
+    .formula-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .formula-row .lhs { min-width: 40px; font-weight: 500; }
+    .formula-rhs {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex: 1;
+    }
+    .val-var {
+      display: inline-flex;
+      align-items: baseline;
+      gap: 0;
+      min-width: 56px;
+    }
+    .val-var .var, .frac .var { font-size: 12px; color: #888; }
+    .affinity-section .val-var .var, .affinity-section .frac .var { color: #FFD700; }
+    .formula-display [id$="Disp"] {
+      text-align: left;
+      display: inline-block;
+      min-width: 0;
+    }
+    .frac {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: stretch;
+      font-size: 16px;
+      min-width: 56px;
+    }
+    .frac-num, .frac-den {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0;
+      padding: 0 4px;
+      line-height: 1.3;
+      min-width: 2.5em;
+    }
+    .frac-num .var, .frac-den .var { flex-shrink: 0; }
+    .frac-num { padding-bottom: 0; }
+    .frac-den {
+      border-top: 1px solid #b0b0b0;
+      padding-top: 1px;
+    }
+    .frac-wrap {
+      display: inline-flex;
+      align-items: flex-start;
+    }
+    .frac-wrap sup { margin-left: -2px; font-size: 12px; }
+    .formula-op { min-width: 14px; text-align: center; color: #888; }
+    .aff-yellow { color: #FFD700; font-weight: bold; }
+    .aff-row { display: flex; gap: 10px; align-items: center; }
+    .aff-cell { flex: 1; display: flex; align-items: center; gap: 6px; }
+    .aff-cell .aff-label { font-size: 12px; color: #b0b0b0; white-space: nowrap; }
+    .aff-cell input { flex: 1; margin: 0; }
+    .aff-result-row { margin-top: 6px; }
+    .aff-result-row .aff-cell { gap: 2ch; }
+    .affinity-section .formula-table td,
+    .affinity-section .formula-table input { text-align: center; }
+    .formula-rhs { font-size: 16px; color: #b0b0b0; }
+    .panel {
+      flex: 0 0 340px;
+      height: 650px;
+      padding: 10px;
+      overflow-y: auto;
+      scroll-snap-align: start;
+      display: flex;
+      flex-direction: column;
+    }
+    .app-header {
+      flex-shrink: 0;
+      text-align: center;
+      font-size: 16px;
+      font-weight: bold;
+      margin-bottom: 8px;
+      padding-bottom: 6px;
+      border-bottom: 1px solid #555;
+    }
+    .app-content {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-height: 0;
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+    .section {
+      background-color: #383838;
+      border-radius: 6px;
+      padding: 5px 10px;
+      border: 1px solid #4a4a4a;
+    }
+    .section.full { grid-column: 1 / -1; }
+    h2 {
+      font-size: 13px;
+      margin: 0 0 6px 0;
+      color: #e0e0e0;
+      font-weight: 600;
+    }
+    label {
+      display: block;
+      margin: 4px 0 1px 0;
+      font-size: 12px;
+      color: #b0b0b0;
+    }
+    input, select {
+      width: 100%;
+      padding: 4px 6px;
+      margin-bottom: 4px;
+      font-size: 14px;
+      background-color: #404040;
+      color: #ffffff;
+      border: 1px solid #555;
+      border-radius: 4px;
+      text-align: center;
+    }
+    input::placeholder { color: #888; }
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type="number"] {
+      -moz-appearance: textfield;
+      appearance: textfield;
+    }
+    .row {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+    .row input { flex: 1; }
+    .row select { flex: 0 0 70px; font-size: 12px; padding: 4px 4px; }
+    .result {
+      margin-top: 6px;
+      padding: 6px 8px;
+      background-color: #2d2d2d;
+      border-radius: 4px;
+      font-size: 13px;
+      font-weight: bold;
+      text-align: center;
+    }
+    .section.compact label { margin: 2px 0 0 0; }
+    .section.compact input, .section.compact select { margin-bottom: 2px; }
+    .section.compact .result { margin-top: 4px; padding: 4px 6px; }
+    .table-layout {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 0 12px;
+      align-items: start;
+    }
+    .table-layout .label-cell {
+      padding: 4px 0;
+      font-weight: 500;
+      color: #e0e0e0;
+    }
+    .table-layout .value-cell {
+      padding: 4px 0;
+      font-weight: bold;
+      min-width: 80px;
+      color: #FFD700;
+    }
+    .formula-table {
+      font-size: 12px;
+      margin-top: 8px;
+      border-collapse: collapse;
+      width: 100%;
+    }
+    .formula-table th {
+      text-align: left;
+      padding: 4px 6px;
+      color: #b0b0b0;
+      font-weight: 500;
+      border-bottom: 1px solid #4a4a4a;
+    }
+    .formula-table td {
+      padding: 4px 6px;
+      border-bottom: 1px solid #4a4a4a;
+    }
+    .formula-table input {
+      width: 100%;
+      margin: 0;
+      padding: 2px 4px;
+      font-size: 13px;
+    }
+    .btn-reset {
+      display: block;
+      width: 100%;
+      padding: 8px 12px;
+      margin-top: 8px;
+      font-size: 14px;
+      font-weight: 500;
+      color: #fff;
+      background-color: #555;
+      border: 1px solid #666;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    .btn-reset:hover { background-color: #666; }
+    .btn-reset:active { background-color: #444; }
+    footer {
+      flex-shrink: 0;
+      margin-top: auto;
+      padding: 8px 0 4px 0;
+      text-align: center;
+      font-size: 11px;
+      color: #777;
+      border-top: 1px solid #4a4a4a;
+    }
+  </style>
+</head>
+<body>
+  <div class="swipe-container">
+    <div class="panel">
+      <header class="app-header">Pump Calculator <span class="swipe-hint">← 왼쪽으로 밀어 상사법칙</span></header>
+      <div class="app-content">
+    <div class="grid-2">
+      <!-- 1. 펌프 효율 -->
+      <div class="section full compact">
+        <div class="table-layout">
+          <span class="label-cell">펌프 효율</span>
+          <span class="value-cell" id="pumpEfficiencyResult">- %</span>
+        </div>
+      </div>
+
+      <!-- 2. 수동력 계산 -->
+      <div class="section compact full">
+        <div class="table-layout">
+          <span class="label-cell">수동력</span>
+          <span class="value-cell" id="hydraulicPowerResult">0 kW</span>
+        </div>
+        <table class="formula-table">
+          <tr>
+            <th>토출량</th>
+            <th>양정</th>
+            <th>비중</th>
+          </tr>
+          <tr>
+            <td>
+              <div class="row">
+                <input type="number" id="flowRate" value="0" step="0.01" placeholder="Q" style="flex:1">
+                <select id="flowUnit" style="flex:0 0 65px">
+                  <option value="m3min">m³/min</option>
+                  <option value="m3h">m³/h</option>
+                  <option value="lpm">lpm</option>
+                </select>
+              </div>
+            </td>
+            <td><input type="number" id="head" value="0" step="0.01" placeholder="H"></td>
+            <td><input type="number" id="specificGravity" value="1" step="0.01" placeholder="비중"></td>
+          </tr>
+        </table>
+      </div>
+
+      <!-- 3. 축동력 계산 -->
+      <div class="section compact full">
+        <div class="table-layout">
+          <span class="label-cell">축동력</span>
+          <span class="value-cell" id="shaftPowerResult">0 kW</span>
+        </div>
+        <table class="formula-table">
+          <tr>
+            <th>Voltage</th>
+            <th>I (Ampere)</th>
+            <th>모터(%)</th>
+            <th>역률</th>
+          </tr>
+          <tr>
+            <td><input type="number" id="voltage" value="0" step="0.1" placeholder="V"></td>
+            <td><input type="number" id="current" value="0" step="0.01" placeholder="I"></td>
+            <td><input type="number" id="motorEfficiency" value="0" step="0.1" placeholder="η%"></td>
+            <td><input type="number" id="powerFactor" value="0" step="0.01" placeholder="PF"></td>
+          </tr>
+        </table>
+      </div>
+
+      <!-- 4. 모터 Torque -->
+      <div class="section compact full">
+        <div class="table-layout">
+          <span class="label-cell">모터 Torque</span>
+          <span class="value-cell" id="motorTorqueResult">0 N·m</span>
+        </div>
+        <div class="row" style="margin-top:8px">
+          <div style="flex:1">
+            <label>동력 (kW)</label>
+            <input type="number" id="motorPower" value="0" step="0.01" placeholder="kW">
+          </div>
+          <div style="flex:1">
+            <label>rpm</label>
+            <input type="number" id="motorRpm" value="0" step="1" placeholder="rpm">
+          </div>
+        </div>
+      </div>
+
+      <!-- 5. 유체를 밀어내는 힘 -->
+      <div class="section compact full">
+        <div class="table-layout">
+          <span class="label-cell">유체를 밀어내는 힘</span>
+          <span class="value-cell" id="fluidForceResult">0 N</span>
+        </div>
+        <div class="table-layout" style="margin-top:4px">
+          <span class="label-cell">필요한 모터 토크</span>
+          <span class="value-cell" id="fluidMotorTorqueResult" style="text-align:left">0 N·m</span>
+        </div>
+        <table class="formula-table" style="margin-top:8px">
+          <tr>
+            <th>유량</th>
+            <th>양정</th>
+            <th>임펠러지름 (cm)</th>
+            <th>rpm</th>
+          </tr>
+          <tr>
+            <td>
+              <div class="row">
+                <input type="number" id="fluidFlowRate" value="0" step="0.01" placeholder="Q" style="flex:1">
+                <select id="fluidFlowUnit" style="flex:0 0 65px">
+                  <option value="m3h">m³/h</option>
+                  <option value="m3min">m³/min</option>
+                  <option value="lpm">lpm</option>
+                </select>
+              </div>
+            </td>
+            <td><input type="number" id="fluidHead" value="0" step="0.01" placeholder="H"></td>
+            <td><input type="number" id="fluidImpellerDiam" value="0" step="0.01" placeholder="D (cm)"></td>
+            <td><input type="number" id="fluidRpm" value="0" step="1" placeholder="rpm"></td>
+          </tr>
+        </table>
+      </div>
+    </div>
+  </div>
+  <footer>designed by D.I.Kim</footer>
+    </div>
+
+    <div class="panel">
+      <header class="app-header">상사법칙 <span class="swipe-hint">→ 오른쪽으로 밀어 복귀</span></header>
+      <div class="app-content affinity-section">
+        <div class="formula-display">
+          <div class="formula-row">
+            <span class="lhs">Q₂ =</span>
+            <span class="formula-rhs"><span class="val-var"><span id="affQ1Disp">0</span><span class="var">Q₁</span></span><span class="formula-op">×</span><span class="frac-wrap">(<span class="frac"><span class="frac-num"><span id="affN2Disp">0</span><span class="var">N₂</span></span><span class="frac-den"><span id="affN1Disp">0</span><span class="var">N₁</span></span></span>)<sup>1</sup></span><span class="formula-op">×</span><span class="frac-wrap">(<span class="frac"><span class="frac-num"><span id="affD2Disp">0</span><span class="var">D₂</span></span><span class="frac-den"><span id="affD1Disp">0</span><span class="var">D₁</span></span></span>)<sup>3</sup></span></span>
+          </div>
+          <div class="formula-row">
+            <span class="lhs">H₂ =</span>
+            <span class="formula-rhs"><span class="val-var"><span id="affH1Disp">0</span><span class="var">H₁</span></span><span class="formula-op">×</span><span class="frac-wrap">(<span class="frac"><span class="frac-num"><span id="affN2Disp2">0</span><span class="var">N₂</span></span><span class="frac-den"><span id="affN1Disp2">0</span><span class="var">N₁</span></span></span>)<sup>2</sup></span><span class="formula-op">×</span><span class="frac-wrap">(<span class="frac"><span class="frac-num"><span id="affD2Disp2">0</span><span class="var">D₂</span></span><span class="frac-den"><span id="affD1Disp2">0</span><span class="var">D₁</span></span></span>)<sup>2</sup></span></span>
+          </div>
+          <div class="formula-row">
+            <span class="lhs">L₂ =</span>
+            <span class="formula-rhs"><span class="val-var"><span id="affL1Disp">0</span><span class="var">L₁</span></span><span class="formula-op">×</span><span class="frac-wrap">(<span class="frac"><span class="frac-num"><span id="affN2Disp3">0</span><span class="var">N₂</span></span><span class="frac-den"><span id="affN1Disp3">0</span><span class="var">N₁</span></span></span>)<sup>3</sup></span><span class="formula-op">×</span><span class="frac-wrap">(<span class="frac"><span class="frac-num"><span id="affD2Disp3">0</span><span class="var">D₂</span></span><span class="frac-den"><span id="affD1Disp3">0</span><span class="var">D₁</span></span></span>)<sup>5</sup></span></span>
+          </div>
+        </div>
+        <div class="section full compact">
+          <div class="aff-row">
+            <div class="aff-cell"><span class="aff-label">D1 (cm)</span><input type="number" id="affD1" value="0" step="0.01" placeholder="cm" inputmode="decimal"></div>
+            <div class="aff-cell"><span class="aff-label">N1 (rpm)</span><input type="number" id="affN1" value="0" step="1" placeholder="rpm" inputmode="numeric"></div>
+          </div>
+        </div>
+        <div class="section full compact">
+          <div class="aff-row">
+            <div class="aff-cell"><span class="aff-label aff-yellow">D2 (cm)</span><input type="number" id="affD2" value="0" step="0.01" placeholder="cm" inputmode="decimal"></div>
+            <div class="aff-cell"><span class="aff-label aff-yellow">N2 (rpm)</span><input type="number" id="affN2" value="0" step="1" placeholder="rpm" inputmode="numeric"></div>
+          </div>
+        </div>
+        <div class="section full compact">
+          <div class="aff-row">
+            <div class="aff-cell"><span class="aff-label">Q1 (m³/h)</span><input type="number" id="affQ1" value="0" step="0.01" placeholder="m³/h" inputmode="decimal"></div>
+            <div class="aff-cell"><span class="aff-label">H1 (m)</span><input type="number" id="affH1" value="0" step="0.01" placeholder="m" inputmode="decimal"></div>
+            <div class="aff-cell"><span class="aff-label">L1 (kW)</span><input type="number" id="affL1" value="0" step="0.01" placeholder="kW" inputmode="decimal"></div>
+          </div>
+          <div class="aff-row aff-result-row">
+            <div class="aff-cell"><span class="aff-label">Q2 (m³/h)</span><span class="aff-yellow" id="affQ2Result">0</span></div>
+            <div class="aff-cell"><span class="aff-label">H2 (m)</span><span class="aff-yellow" id="affH2Result">0</span></div>
+            <div class="aff-cell"><span class="aff-label">L2 (kW)</span><span class="aff-yellow" id="affL2Result">0</span></div>
+          </div>
+        </div>
+        <button type="button" class="btn-reset" id="affResetBtn">데이터 초기화</button>
+      </div>
+      <footer>designed by D.I.Kim</footer>
+    </div>
+  </div>
+
+  <script>
+    // 유량: m³/h, m³/min, lpm → 계산 시 m³/s로 변환
+    function toM3s(value, unit) {
+      if (unit === 'm3h') return value / 3600;
+      if (unit === 'm3min') return value / 60;
+      if (unit === 'lpm') return (value * 0.001) / 60;
+      return value;
+    }
+
+    function calcHydraulicPower() {
+      const sg = parseFloat(document.getElementById('specificGravity').value) || 0;
+      const q = parseFloat(document.getElementById('flowRate').value) || 0;
+      const unit = document.getElementById('flowUnit').value;
+      const h = parseFloat(document.getElementById('head').value) || 0;
+      const qM3s = toM3s(q, unit);
+      const power = 9.81 * sg * qM3s * h;
+      document.getElementById('hydraulicPowerResult').textContent = `${power.toFixed(2)} kW`;
+      return power;
+    }
+
+    function calcShaftPower() {
+      const v = parseFloat(document.getElementById('voltage').value) || 0;
+      const i = parseFloat(document.getElementById('current').value) || 0;
+      const eff = parseFloat(document.getElementById('motorEfficiency').value) || 0;
+      const pf = parseFloat(document.getElementById('powerFactor').value) || 0;
+      const power = 1.732 * v * i * (eff / 100) * pf / 1000;
+      document.getElementById('shaftPowerResult').textContent = `${power.toFixed(2)} kW`;
+      return power;
+    }
+
+    function calcPumpEfficiency() {
+      const hydraulic = calcHydraulicPower();
+      const shaft = calcShaftPower();
+      const eff = shaft > 0 ? (hydraulic / shaft * 100) : null;
+      document.getElementById('pumpEfficiencyResult').textContent =
+        eff !== null ? `${eff.toFixed(2)} %` : '- %';
+    }
+
+    function calcMotorTorque() {
+      const p = parseFloat(document.getElementById('motorPower').value) || 0;
+      const rpm = parseFloat(document.getElementById('motorRpm').value) || 0;
+      const torque = rpm > 0 ? (9549 * p) / rpm : 0;
+      document.getElementById('motorTorqueResult').textContent = `${torque.toFixed(2)} N·m`;
+    }
+
+    function calcFluidForce() {
+      const sg = parseFloat(document.getElementById('specificGravity').value) || 1;
+      const q = parseFloat(document.getElementById('fluidFlowRate').value) || 0;
+      const unit = document.getElementById('fluidFlowUnit').value;
+      const h = parseFloat(document.getElementById('fluidHead').value) || 0;
+      const dCm = parseFloat(document.getElementById('fluidImpellerDiam').value) || 0;
+      const d = dCm / 100;
+      const rpm = parseFloat(document.getElementById('fluidRpm').value) || 0;
+      const qM3s = toM3s(q, unit);
+      const rho = 1000 * sg;
+      const g = 9.81;
+      const hydraulicPower = 9.81 * sg * qM3s * h;
+      const torque = rpm > 0 ? (9549 * hydraulicPower) / rpm : 0;
+      const u = d > 0 && rpm > 0 ? (Math.PI * d * rpm) / 60 : 0;
+      const force = u > 0 ? (60 * rho * g * qM3s * h) / (Math.PI * d * rpm) : 0;
+      document.getElementById('fluidForceResult').textContent = `${force.toFixed(2)} N`;
+      document.getElementById('fluidMotorTorqueResult').textContent = `${torque.toFixed(2)} N·m`;
+    }
+
+    const hydraulicInputs = ['specificGravity', 'flowRate', 'head', 'flowUnit'];
+    hydraulicInputs.forEach(id => {
+      const el = document.getElementById(id);
+      if (el) {
+        el.addEventListener('input', calcPumpEfficiency);
+        if (el.tagName === 'SELECT') el.addEventListener('change', calcPumpEfficiency);
+      }
+    });
+
+    const shaftInputs = ['voltage', 'current', 'motorEfficiency', 'powerFactor'];
+    shaftInputs.forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.addEventListener('input', calcPumpEfficiency);
+    });
+
+    ['motorPower', 'motorRpm'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.addEventListener('input', calcMotorTorque);
+    });
+
+    const fluidForceInputs = ['fluidFlowRate', 'fluidFlowUnit', 'fluidHead', 'fluidImpellerDiam', 'fluidRpm', 'specificGravity'];
+    fluidForceInputs.forEach(id => {
+      const el = document.getElementById(id);
+      if (el) {
+        el.addEventListener('input', calcFluidForce);
+        if (el.tagName === 'SELECT') el.addEventListener('change', calcFluidForce);
+      }
+    });
+
+    function calcAffinity() {
+      const q1 = parseFloat(document.getElementById('affQ1').value) || 0;
+      const h1 = parseFloat(document.getElementById('affH1').value) || 0;
+      const l1 = parseFloat(document.getElementById('affL1').value) || 0;
+      const d1 = parseFloat(document.getElementById('affD1').value) || 0;
+      const d2 = parseFloat(document.getElementById('affD2').value) || 0;
+      const n1 = parseFloat(document.getElementById('affN1').value) || 0;
+      const n2 = parseFloat(document.getElementById('affN2').value) || 0;
+      let q2 = 0, h2 = 0, l2 = 0;
+      if (d1 > 0 && n1 > 0) {
+        const ratioD = d2 / d1;
+        const ratioN = n2 / n1;
+        q2 = q1 * ratioN * Math.pow(ratioD, 3);
+        h2 = h1 * Math.pow(ratioN, 2) * Math.pow(ratioD, 2);
+        l2 = l1 * Math.pow(ratioN, 3) * Math.pow(ratioD, 5);
+      }
+      document.getElementById('affQ2Result').textContent = Math.round(q2);
+      document.getElementById('affH2Result').textContent = Math.round(h2);
+      document.getElementById('affL2Result').textContent = l2.toFixed(1);
+      document.getElementById('affQ1Disp').textContent = q1;
+      document.getElementById('affH1Disp').textContent = h1;
+      document.getElementById('affL1Disp').textContent = l1;
+      ['', '2', '3'].forEach(s => {
+        const n1El = document.getElementById('affN1Disp' + (s || ''));
+        const n2El = document.getElementById('affN2Disp' + (s || ''));
+        const d1El = document.getElementById('affD1Disp' + (s || ''));
+        const d2El = document.getElementById('affD2Disp' + (s || ''));
+        if (n1El) n1El.textContent = n1;
+        if (n2El) n2El.textContent = n2;
+        if (d1El) d1El.textContent = d1;
+        if (d2El) d2El.textContent = d2;
+      });
+    }
+
+    ['affQ1', 'affH1', 'affL1', 'affD1', 'affD2', 'affN1', 'affN2'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.addEventListener('input', calcAffinity);
+    });
+
+    document.getElementById('affResetBtn').addEventListener('click', () => {
+      ['affD1', 'affN1', 'affD2', 'affN2', 'affQ1', 'affH1', 'affL1'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) { el.value = '0'; }
+      });
+      calcAffinity();
+    });
+
+    // 모바일: 입력 포커스 시 화면 스크롤 고정 (상사법칙 패널에서 숫자 입력 시 화면 이동 방지)
+    (function lockScrollOnInputFocus() {
+      const swipeEl = document.querySelector('.swipe-container');
+      let lockedScrollLeft = 0;
+      let inputFocused = false;
+
+      function saveAndLock() {
+        if (swipeEl) {
+          lockedScrollLeft = swipeEl.scrollLeft;
+          inputFocused = true;
+          requestAnimationFrame(() => { restoreScroll(); });
+          setTimeout(restoreScroll, 50);
+          setTimeout(restoreScroll, 150);
+        }
+      }
+      function restoreScroll() {
+        if (swipeEl && inputFocused && swipeEl.scrollLeft !== lockedScrollLeft) {
+          swipeEl.scrollLeft = lockedScrollLeft;
+        }
+      }
+      function releaseLock() {
+        inputFocused = false;
+      }
+
+      document.querySelectorAll('input, select').forEach(el => {
+        el.addEventListener('focus', saveAndLock);
+        el.addEventListener('blur', releaseLock);
+      });
+      if (swipeEl) {
+        swipeEl.addEventListener('scroll', restoreScroll);
+      }
+      window.addEventListener('scroll', () => { if (inputFocused) window.scrollTo(0, 0); }, true);
+      if (window.visualViewport) {
+        window.visualViewport.addEventListener('resize', restoreScroll);
+      }
+    })();
+
+    calcPumpEfficiency();
+    calcMotorTorque();
+    calcFluidForce();
+    calcAffinity();
+  </script>
+</body>
+</html>
